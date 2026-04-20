@@ -1,0 +1,20 @@
+{
+  "name": "mongodb-case-studies",
+  "version": "1.0.0",
+  "description": "MongoDB Case Studies - Hands-on database operations and design patterns",
+  "main": "cs-ex-01.js",
+  "scripts": {
+    "start": "node cs-ex-01.js",
+    "test": "npm run test-all",
+    "test-all": "node cs-ex-01.js && node cs-ex-02.js && node cs-ex-03.js",
+    "case1": "node cs-ex-01.js",
+    "case2": "node cs-ex-02.js",
+    "case3": "node cs-ex-03.js"
+  },
+  "dependencies": {
+    "mongodb": "^6.0.0"
+  },
+  "keywords": ["mongodb", "database", "case-studies", "crud", "aggregation"],
+  "author": "",
+  "license": "MIT"
+}

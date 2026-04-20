@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Real-time Chat</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        #chat { height: 400px; border: 1px solid #ccc; padding: 10px; overflow-y: auto; margin-bottom: 10px; }
+        #messages { margin-bottom: 10px; }
+        .message { margin: 5px 0; padding: 5px; border-radius: 5px; }
+        .message.own { background: #e3f2fd; margin-left: 100px; }
+        .message.other { background: #f5f5f5; margin-right: 100px; }
+        .message.system { background: #fff3e0; font-style: italic; text-align: center; }
+        #users { position: fixed; right: 20px; top: 20px; width: 200px; border: 1px solid #ccc; padding: 10px; }
+        .user { padding: 2px 0; }
+        .typing { font-style: italic; color: #666; }
+    </style>
+</head>
+<body>
+    <h1>Real-time Chat Demo</h1>
+    <div id="users">
+        <h3>Online Users</h3>
+        <div id="userList"></div>
+    </div>
+
+    <div id="chat">
+        <div id="messages"></div>
+        <div id="typing"></div>
+    </div>
+
+    <input type="text" id="username" placeholder="Enter username" />
+    <button onclick="joinChat()">Join Chat</button><br><br>
+
+    <input type="text" id="message" placeholder="Type a message..." onkeypress="handleKeyPress(event)" />
+    <select id="room">
+        <option value="general">General</option>
+        <option value="random">Random</option>
+        <option value="tech">Tech</option>
+    </select>
+    <button onclick="sendMessage()">Send</button>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        let socket;
+        let currentRoom = 'general';
+
+        function joinChat() {
+            const username = document.getElementById('username').value.trim();
+            if (!username) return;
+
+            socket = io();
+
+            socket.on('welcome', (data) => {
+                addMessage('System', `Welcome ${data.message}`, 'system');
+                updateUserList(data.onlineUsers);
+            });
+
+            socket.on('message', (msg) => {
+                addMessage(msg.username, msg.message, msg.userId === socket.id ? 'own' : 'other');
+            });
+
+            socket.on('userJoined', (data) => {
+                addMessage('System', `${data.username} joined ${data.room}`, 'system');
+                updateUserList(data.onlineUsers);
+            });
+
+            socket.on('userLeft', (data) => {
+                addMessage('System', `${data.username} left the room`, 'system');
+            });
+
+            socket.on('userTyping', (data) => {
+                showTyping(data);
+            });
+
+            socket.emit('join', { username, room: currentRoom });
+        }
+
+        function sendMessage() {
+            const message = document.getElementById('message').value.trim();
+            const room = document.getElementById('room').value;
+
+            if (!message || !socket) return;
+
+            socket.emit('message', { message, room });
+            document.getElementById('message').value = '';
+            socket.emit('typing', false);
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            } else if (socket) {
+                socket.emit('typing', true);
+                setTimeout(() => socket.emit('typing', false), 1000);
+            }
+        }
+
+        function addMessage(username, message, type) {
+            const messages = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.innerHTML = `<strong>${username}:</strong> ${message}`;
+            messages.appendChild(messageDiv);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function updateUserList(users) {
+            const userList = document.getElementById('userList');
+            userList.innerHTML = users.map(user =>
+                `<div class="user">${user.username}</div>`
+            ).join('');
+        }
+
+        function showTyping(data) {
+            const typingDiv = document.getElementById('typing');
+            if (data.isTyping) {
+                typingDiv.textContent = `${data.username} is typing...`;
+            } else {
+                typingDiv.textContent = '';
+            }
+        }
+    </script>
+</body>
+</html>
